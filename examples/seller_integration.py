@@ -15,9 +15,10 @@ test seller. It creates one order for the cart below but redacts its checkout UR
 identifiers by default. The explicit output flag works only in an interactive terminal.
 The order expires after 24 hours and nothing is charged until someone pays it.
 
-The seller-owned ``external_reference`` and idempotency key are created and persisted as
-one checkout attempt before the API call. That lets retries reuse the exact operation
-and lets a webhook map the Mercado Pago Order back to one seller purchase.
+This example keeps the seller's ``external_reference`` and idempotency key in memory
+for each active checkout attempt. Production hosts must persist both before the API
+call so retries and webhooks can find the same purchase after a restart. See
+``docs/integration.md`` for how to retain the cart and price checks for later review.
 
 The cart and session types are defined here on purpose. In a real deployment they are
 commerce-agents' own ``Cart`` and ``ShoppingSessionContext``, and this package never
@@ -204,9 +205,9 @@ class SellerBackend:
     async def checkout_key(self, session: Session, cart: Cart) -> str:
         """Return the key for this cart's active checkout attempt.
 
-        The record remains active across A -> B -> A and process restarts. A terminal
-        webhook must call ``finish_checkout_attempt``; only then may an intentional new
-        purchase of the same cart receive a new key.
+        The record survives A -> B -> A within this backend instance. A terminal
+        webhook must call ``finish_checkout_attempt`` so an intentional new purchase
+        of the same cart can receive a new key.
         """
         return self._attempt(session, cart)[1].key
 
@@ -217,7 +218,7 @@ class SellerBackend:
     def _attempt(
         self, session: Session, cart: Cart
     ) -> tuple[tuple[str, str], _CheckoutAttempt]:
-        """Get or durably create the active operation before calling Mercado Pago."""
+        """Get or create the active operation in memory before calling Mercado Pago."""
         attempt_id = (session.session_id, self._fingerprint(cart))
         attempt = self._attempts.get(attempt_id)
         if attempt is None:

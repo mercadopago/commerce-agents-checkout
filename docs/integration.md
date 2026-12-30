@@ -154,6 +154,23 @@ Order ID remains the resource for status lookup, cancellation, refunds, and webh
 This flow never calls the Preferences API. Production hosts should persist the
 idempotency key, external reference, and expected Order snapshot before calling.
 
+### Reviewing a checkout attempt later
+
+The seller decides what history to retain for audits or disputes. The idempotency key
+identifies one operation across retries. By itself it cannot explain how the seller
+validated the price of an Order.
+
+To support that review, save the cart the shopper confirmed (product IDs, quantities,
+unit prices and currency) with the attempt before calling the adapter. For each product,
+record the price and currency that `get_product_details` returned, along with the time
+of the check or the catalog version. Keep the original snapshot intact across retries.
+During reconciliation, link the verified Order ID to the attempt so a reviewer can
+reconstruct the total without consulting today's catalog or resubmitting the Order.
+
+`examples/seller_integration.py` keeps only active attempts in memory. Its cart
+fingerprint omits the catalog checks. Keep any review history in access-controlled
+storage, separate from logs, and exclude credentials, checkout URLs and shopper PII.
+
 ## Failure behavior
 
 Local validation failures and definitive API rejections return `[]`, allowing the host's

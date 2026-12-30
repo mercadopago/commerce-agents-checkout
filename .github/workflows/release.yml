@@ -21,7 +21,7 @@ env:
   COMMERCE_AGENTS_REF: fd4d59224ab96b43c6dc6888207c67b3bd5a24cf
   # Trust anchor for the publisher dependencies. The publishing jobs do not
   # download executable Python code after receiving id-token: write.
-  PUBLISH_LOCK_SHA256: d374179ab41336e09a91fca210d485218ab0fc5fc8bc7bd2a1369fa179ed53a0
+  PUBLISH_LOCK_SHA256: 4cdaf3c7fed42e5d957be383f72525da47842aa8f00e69f37b8a7d27d9d5c94e
 
 jobs:
   test:
